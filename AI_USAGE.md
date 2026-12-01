@@ -47,3 +47,10 @@ Add a new section every week, before you tag. Did not use AI? Write "None" under
 2. To troubleshoot errors found and missed or redundant codes
 3. How to implement the personal feature
 4. To help with the criteria of the screenshots for M2 
+
+## Week 7
+- Tool(s): Gemini
+- What I asked for:
+1. To understand how the code works
+2. To troubleshoot errors found and missed or redundant codes
+3. To help with the criteria of the screenshots for M2 and understanding the reflection questions for week 7

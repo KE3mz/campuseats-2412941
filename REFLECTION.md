@@ -35,3 +35,48 @@ Answer each question in 1–3 sentences, in your own words.
         typeof category === 'string' && category !== 'All'
             ? query(menuRef, where('category', '==', category))
             : menuRef
+
+# Week 7 Reflection
+
+1. Copy one rule from your firestore.rules (the order or the menu rule) and explain it line by line: who is allowed, and which condition stops everyone else
+
+    Below is the orders collection security rule from my firestore.rules file, which enforces role-based access control on order creation, vendor status updates, and student modifications:
+
+```javascript
+    match /orders/{orderId} {
+  allow read: if signedIn() && (resource.data.studentUid == request.auth.uid
+    || resource.data.vendorOwnerUid == request.auth.uid || isAdmin());
+
+  allow create: if signedIn()
+    && request.resource.data.studentUid == request.auth.uid
+    && request.resource.data.status == 'Received'
+    && request.resource.data.vendorOwnerUid == vendorOwner(request.resource.data.vendorId);
+
+  allow update: if signedIn()
+    && resource.data.vendorOwnerUid == request.auth.uid
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+
+  allow update: if signedIn()
+    && resource.data.studentUid == request.auth.uid
+    && resource.data.status == 'Received'
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pickupTime']);
+
+  allow delete: if signedIn()
+    && resource.data.studentUid == request.auth.uid
+    && resource.data.status == 'Received';
+}
+```
+
+    Line 2 restricts read access so only three parties can view an order: the student who placed it, the owner of the stall, or an admin. 
+    Lines 5–8 govern create, ensuring any authenticated user can only submit an order under their own studentUid, starting in the 'Received' state, and stamped with the stall's ownerId according to vendorOwner(...). Lines 10–12 allow the stall owner to update an order, while affectedKeys().hasOnly(['status']) stops them from altering the total price, items, or customer details. Lines 14–17 allow the student to update only pickupTime while the order is still 'Received', and lines 19–21 allow the student to delete or cancel the order under that same 'Received' condition—blocking anyone else, or even the student once preparation begins, with permission-denied
+
+2. For users, vendors, menu and orders: who can read and who can write each one, according to your rules?
+
+    - users/{uid}: Only the signed-in user matching {uid} (isUser(uid)) or an admin (isAdmin()) can read a profile. A user can create their own document only with the role student and update their own fields as long as role remains unchanged, whereas only an admin can change a user's role or delete a user document.
+    - vendors/{vendorId}: Anyone (including unauthenticated visitors) can read stalls where approved == true, while unapproved stalls can only be read by their applicant or an admin. Any signed-in user can submit a vendor application, the stall owner can update stall details such as isOpen without changing approved or ownerUid, and only an admin can approve or delete a stall.
+    - vendors/{vendorId}/menu/{itemId}: Anyone can read menu items (allow read: if true) so students can browse every stall's menu. Only the stall's owner or an admin can create, edit, or delete menu items.
+    - orders/{orderId}: Only the ordering student, the owner of the vendor, or an admin can read an order. A student can create an order in 'Received' status and update pickupTime or delete it while 'Received', while the stall owner can update only the order's status.
+
+3. Why is hiding the vendor buttons in React not enough to stop a student changing a menu price? What actually stops it?
+
+    Hiding buttons is only on the interface, not real security. Anyone who opens browser DevTools can completely bypass the react UI and would have access to the firebase config keys, SDK methods, and others. What actually stops unauthorized access is the published firestore.rules file. With this file, any unauthorized manipulation of data will be rejected with permission-denied.
