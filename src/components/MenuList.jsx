@@ -1,8 +1,15 @@
+import { useMemo } from 'react'
 import MenuItemCard from './MenuItemCard.jsx'
 import { useCart } from '../hooks/useCart.js'
+import { filterByCategory } from '../features.js'
 
 function MenuList({ items, categories = ['All'], activeCategory = 'All', onSelectCategory }) {
   const { addToCart } = useCart()
+
+  const visibleItems = useMemo(
+    () => filterByCategory(items || [], activeCategory),
+    [items, activeCategory],
+  )
 
   return (
     <div className="menu-section">
@@ -19,15 +26,15 @@ function MenuList({ items, categories = ['All'], activeCategory = 'All', onSelec
         ))}
       </div>
 
-      {!items || items.length === 0 ? (
+      {visibleItems.length === 0 ? (
         <p className="muted">No items in this category.</p>
       ) : (
         <div className="grid">
-          {items.map((item) => (
+          {visibleItems.map((item) => (
             <MenuItemCard
               key={item.id}
               item={item}
-              onAdd={() => addToCart(item)}
+              onAdd={addToCart}
             />
           ))}
         </div>

@@ -80,3 +80,25 @@ Answer each question in 1–3 sentences, in your own words.
 3. Why is hiding the vendor buttons in React not enough to stop a student changing a menu price? What actually stops it?
 
     Hiding buttons is only on the interface, not real security. Anyone who opens browser DevTools can completely bypass the react UI and would have access to the firebase config keys, SDK methods, and others. What actually stops unauthorized access is the published firestore.rules file. With this file, any unauthorized manipulation of data will be rejected with permission-denied.
+
+# Week 8 Reflection
+
+1. List your tests (at least 3). For each: what it checks, and what bug it would catch.
+
+    I wrote four automated test suites using Vitest and React Testing Library (npm run test:run) covering pure business logic, component rendering, and route protection:
+
+    - src/__tests__/validation.test.js (validateCheckout): Checks that a complete checkout form returns no errors, empty fields report all three validation keys (name, mahallah, pickupTime), and out-of-hours times like 23:15 are rejected. This would catch regressions where invalid pickup times outside 7:00 am–10:00 pm or blank mahallah selections slip past client-side validation.
+
+    - src/__tests__/MenuItemCard.test.jsx (MenuItemCard): Renders a menu card and checks that the dish name and two-decimal Ringgit price (RM 7.50) appear, clicking Add to cart calls onAdd with the item object, and an item with available: false disables the Sold out button. This would catch broken price formatting, disconnected click handlers, or students being able to add unavailable items to their cart.
+
+    - src/__tests__/ProtectedRoute.test.jsx (ProtectedRoute): Mocks useAuth to verify that unauthenticated guests visiting /orders are redirected to /login, while signed-in users can view the orders route. This would catch accidental removal of route guards that expose protected pages to guests.
+
+    - src/__tests__/features.test.js (filterByCategory): Verifies that selecting a specific category like 'Rice' returns only matching dishes, 'All' returns the full menu, and an unknown category like 'Desserts' cleanly returns an empty array instead of crashing.
+
+2. Your deployment: the steps you ran, your live URL, and one problem you hit (e.g. 404 on refresh) with its fix.
+
+    To deploy my CampusEats online, I ran firebase init hosting on my existing Firebase project which is campuseats-2412941, configured dist as the public directory with single-page app rewrites enabled, added "firestore": { "rules": "firestore.rules" } to firebase.json, and ran npm run deploy (npm run build && firebase deploy). My live application is published at [https://campuseats-2412941.web.app](https://campuseats-2412941.web.app), where deep links such as /orders and /vendor/kerabu-shack load directly without returning a 404 error. One bug I caught while profiling Kerabu Shack's menu page was that MenuItemCard components continued to re-render when adding an item to the cart because MenuList.jsx passed an inline arrow function (onAdd={() => addToCart(item)}), creating a brand-new function prop on every render. Replacing that inline wrapper with a direct reference (onAdd={addToCart}) fixed the prop instability, stopped all six menu cards from re-rendering unnecessarily, and cut commit render duration from 3.7 ms to 2.1 ms.
+
+3. One decision from Weeks 5–8 you would make differently now, and why.
+
+    If I were starting CampusEats again from Week 5, I would extract pure helper functions—such as validateCheckout in src/validation.js and filterByCategory in src/features.js into dedicated utility modules from the very beginning instead of embedding validation and filtering logic directly inside React components. Keeping logic inside components early on made the initial code quick to write, but it meant I had to refactor CheckoutForm.jsx and MenuList.jsx in Week 8 before I could write clean unit tests or wrap filterByCategory in useMemo. Similarly, I would finalize the full Firestore document schema (such as stamping vendorOwnerUid on orders alongside vendorId) before seeding test data, which would have avoided schema mismatches when tightening firestore.rules in Week 7. Designing pure, decoupled data functions and complete document schemas upfront makes both security rules and automated unit testing significantly smoother later in development.
